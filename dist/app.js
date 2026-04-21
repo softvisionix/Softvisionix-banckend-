@@ -12,15 +12,32 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-const dotenv_1 = __importDefault(require("dotenv"));
-const server_1 = __importDefault(require("./server"));
+exports.ensureDBConnection = void 0;
+const express_1 = __importDefault(require("express"));
+const cors_1 = __importDefault(require("cors"));
+const routes_1 = __importDefault(require("./routes"));
 const db_1 = require("./config/db");
-dotenv_1.default.config();
-const PORT = process.env.PORT || 5000;
-const startServer = () => __awaiter(void 0, void 0, void 0, function* () {
-    yield (0, db_1.connectDB)();
-    server_1.default.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-    });
+const app = (0, express_1.default)();
+// middleware
+app.use((0, cors_1.default)());
+app.use(express_1.default.json());
+app.use('/api/v1', routes_1.default);
+// test route
+app.get('/', (req, res) => {
+    res.send('API is running 🚀');
 });
-startServer();
+// For Vercel serverless deployment, handle database connection per request
+// This ensures the connection is ready before handling requests
+let dbConnectionPromise = null;
+const ensureDBConnection = () => __awaiter(void 0, void 0, void 0, function* () {
+    if (!dbConnectionPromise || !(0, db_1.isDBConnected)()) {
+        dbConnectionPromise = (0, db_1.connectDB)();
+    }
+    return dbConnectionPromise;
+});
+exports.ensureDBConnection = ensureDBConnection;
+// Initialize DB connection on import (for local development)
+if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
+    (0, db_1.connectDB)().catch(err => console.error('DB connection failed:', err));
+}
+exports.default = app;
