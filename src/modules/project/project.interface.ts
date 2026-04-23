@@ -9,4 +9,5 @@ export interface IProject {
   rating?: number;
   featured?: boolean;
   videoUrl?: string;
+  liveUrl?: string;
 }

@@ -59,6 +59,10 @@ const projectSchema = new Schema(
       type: String,
       default: '',
     },
+    liveUrl: {
+      type: String,
+      default: '',
+    },
   },
   { timestamps: true },
 );

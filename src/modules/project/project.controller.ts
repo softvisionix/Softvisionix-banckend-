@@ -26,11 +26,12 @@ export const createProject = async (req: Request, res: Response) => {
 // =====================
 export const getProjects = async (req: Request, res: Response) => {
   try {
+    console.log('QUERY:', req.query); // ✅ DEBUG
+
     const result = await ProjectService.getProjects(req.query);
 
     res.status(200).json({
       success: true,
-      message: 'Projects fetched successfully',
       data: result.data,
       meta: result.meta,
     });

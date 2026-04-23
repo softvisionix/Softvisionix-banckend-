@@ -18,65 +18,45 @@ export const createProject = async (payload: IProject) => {
 // =====================
 export const getProjects = async (query: any) => {
   try {
-    const {
-      page = 1,
-      limit = 10,
-      search = '',
-      category,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-    } = query;
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 10;
+    const search = query.search?.trim() || '';
+    const category = query.category || '';
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const skip = (page - 1) * limit;
 
-    // =====================
-    // BUILD FILTER QUERY
-    // =====================
     const filter: any = {};
 
-    // Search (title + description)
+    // 🔍 SEARCH (SMART SEARCH)
     if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-      ];
+      const searchRegex = new RegExp(search.split(' ').join('|'), 'i');
+
+      filter.$or = [{ title: searchRegex }, { description: searchRegex }];
     }
 
-    //  Category filter
-    if (category) {
-      filter.category = category;
+    // 🎯 CATEGORY FILTER (CASE INSENSITIVE)
+    if (category && category !== 'all') {
+      filter.category = new RegExp(`^${category}$`, 'i');
     }
 
-    // =====================
-    // SORT OPTION
-    // =====================
-    const sortOption: any = {};
-    sortOption[sortBy] = sortOrder === 'desc' ? -1 : 1;
-
-    // =====================
-    // QUERY DATA
-    // =====================
     const projects = await Project.find(filter)
-      .sort(sortOption)
+      .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit));
+      .limit(limit);
 
-    // =====================
-    // TOTAL COUNT
-    // =====================
     const total = await Project.countDocuments(filter);
 
     return {
       data: projects,
       meta: {
         total,
-        page: Number(page),
-        limit: Number(limit),
-        totalPages: Math.ceil(total / Number(limit)),
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
       },
     };
   } catch (error: any) {
-    throw new Error(error.message || 'Failed to fetch projects');
+    throw new Error(error.message);
   }
 };
 
